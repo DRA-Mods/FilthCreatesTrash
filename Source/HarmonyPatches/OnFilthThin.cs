@@ -74,7 +74,7 @@ public static class OnFilthThin
             if (method != null)
                 yield return method;
             else
-                Log.Error($"[{FilthCreatesTrashModCore.ModName}] - trash generation on cleaning carried filth will not fork, could not find {nameof(Pawn_FilthTracker)}:{nameof(Pawn_FilthTracker.ThinCarriedFilth)}");
+                Log.Error($"[{FilthCreatesTrashModCore.ModName}] - trash generation on cleaning carried filth will not work, could not find {nameof(Pawn_FilthTracker)}:{nameof(Pawn_FilthTracker.ThinCarriedFilth)}");
         }
 
         if (FilthCreatesTrashModCore.settings.enableTrashOnSelfCleaning)
