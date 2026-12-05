@@ -17,6 +17,9 @@ public class FilthCreatesTrashModSettings : ModSettings
     public int filthBeforeTrashCreated;
     public float rareTrashChance;
 
+    // Text field buffer, kept between frames so the field can be edited freely
+    private string filthBeforeTrashCreatedBuffer;
+
     public Dictionary<ThingDef, float> rareTrashTypes = new();
     public Dictionary<ThingDef, ThingDef> guaranteedFilthToTrash = new();
 
@@ -31,6 +34,7 @@ public class FilthCreatesTrashModSettings : ModSettings
         enableTrashOnSelfCleaning = false;
 
         filthBeforeTrashCreated = DefaultFilthBeforeTrashCreated;
+        filthBeforeTrashCreatedBuffer = null;
         rareTrashChance = 0.01f;
     }
 
@@ -51,8 +55,10 @@ public class FilthCreatesTrashModSettings : ModSettings
         if (filthBeforeTrashCreated > 0)
             return;
 
+        var oldValue = filthBeforeTrashCreated;
         filthBeforeTrashCreated = DefaultFilthBeforeTrashCreated;
-        Log.Error($"[{FilthCreatesTrashModCore.ModName}] - {nameof(filthBeforeTrashCreated)} must be positive, it was {filthBeforeTrashCreated} - fixing by setting it to default value of {DefaultFilthBeforeTrashCreated}.");
+        filthBeforeTrashCreatedBuffer = null;
+        Log.Error($"[{FilthCreatesTrashModCore.ModName}] - {nameof(filthBeforeTrashCreated)} must be positive, it was {oldValue} - fixing by setting it to default value of {DefaultFilthBeforeTrashCreated}.");
     }
 
     public override void ExposeData()
@@ -100,11 +106,10 @@ public class FilthCreatesTrashModSettings : ModSettings
 
         listing.GapLine(24f);
 
-        string temp = null;
         listing.TextFieldNumericLabeled(
             "FCT_FilthBeforeTrash".Translate(),
             ref filthBeforeTrashCreated,
-            ref temp,
+            ref filthBeforeTrashCreatedBuffer,
             1,
             int.MaxValue,
             "FCT_FilthBeforeTrashTooltip".Translate());
