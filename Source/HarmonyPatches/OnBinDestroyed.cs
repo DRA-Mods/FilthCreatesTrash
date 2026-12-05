@@ -1,7 +1,6 @@
 ﻿using System.Reflection;
 using FilthCreatesTrash.GameComp;
 using HarmonyLib;
-using RimWorld;
 using Verse;
 
 namespace FilthCreatesTrash.HarmonyPatches;
