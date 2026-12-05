@@ -58,8 +58,10 @@ public class GameComponent_FilthCleaningTracker : GameComponent
         if (!mapTrackers.TryGetValue(map.uniqueID, out var tracker))
             mapTrackers[map.uniqueID] = tracker = new TrashProgressTracker();
 
-        foreach (var thing in thingOwner)
+        // Iterate backwards, as dropping a thing removes it from the container
+        for (var i = thingOwner.Count - 1; i >= 0; i--)
         {
+            var thing = thingOwner[i];
             if (thing is Filth filth)
             {
                 CleanFilthForTracker(map, tracker, position, filth);
@@ -67,7 +69,7 @@ public class GameComponent_FilthCleaningTracker : GameComponent
             else
             {
                 Log.WarningOnce($"Inner container had a non-filth Thing, dropping it: {thing}",
-                    Gen.HashCombineInt(thing?.def.GetHashCode() ?? 1964025854, -1209628188));
+                    Gen.HashCombineInt(thing?.def?.defNameHash ?? 1964025854, -1209628188));
                 GenDrop.TryDropSpawn(thing, position, map, ThingPlaceMode.Near, out _);
             }
         }
