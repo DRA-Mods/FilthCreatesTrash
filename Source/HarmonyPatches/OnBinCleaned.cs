@@ -25,11 +25,16 @@ public static class OnBinCleaned
     {
         const string target = "VanillaFurnitureEC.JobDriver_CleanBin";
         var type = AccessTools.TypeByName(target);
-        if (type != null)
-            return MethodUtil.GetLambda(type, "MakeNewToils", lambdaOrdinal: 1);
+        if (type == null)
+        {
+            Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Vanilla Furniture Expanded compat) could not find target type, trash generation for cleaning bins will not work: '{target}'");
+            return null;
+        }
 
-        Log.Error($"Could not find target type, patch will fail: '{target}'");
-        return null;
+        var method = MethodUtil.GetLambda(type, "MakeNewToils", lambdaOrdinal: 1);
+        if (method.IsError)
+            Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Vanilla Furniture Expanded compat) trash generation for cleaning bins will not work. {method.error}");
+        return method;
     }
 
     private static void InterceptedClearAndDestroy(ThingOwner instance, DestroyMode destroyMode)
