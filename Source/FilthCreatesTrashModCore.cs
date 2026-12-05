@@ -1,4 +1,5 @@
-﻿using FilthCreatesTrash.DefExtensions;
+﻿using System.Reflection;
+using FilthCreatesTrash.DefExtensions;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
@@ -18,7 +19,7 @@ public class FilthCreatesTrashModCore : Mod
 
         LongEventHandler.ExecuteWhenFinished(() =>
         {
-            Harmony.PatchAll();
+            Harmony.PatchAll(Assembly.GetExecutingAssembly());
 
             foreach (var def in DefDatabase<ThingDef>.AllDefs)
             {
