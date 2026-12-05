@@ -40,7 +40,8 @@ public static class MethodUtil
         if (parent == null)
             return $"Couldn't find parent method ({parentMethodType}) {parentType}::{parentMethod}";
 
-        var parentId = GetMethodDebugId(parent);
+        if (!TryGetMethodDebugId(parent, out var parentId, out var error))
+            return error;
 
         // Example: <>c__DisplayClass10_
         var displayClassPrefix = $"{DisplayClassPrefix}{parentId}_";
@@ -76,7 +77,8 @@ public static class MethodUtil
         if (parent == null)
             return $"Couldn't find parent method ({parentMethodType}) {parentType}::{parentMethod}";
 
-        var parentId = GetMethodDebugId(parent);
+        if (!TryGetMethodDebugId(parent, out var parentId, out var error))
+            return error;
 
         // Example: <>c__DisplayClass10_
         var displayClassPrefix = $"{DisplayClassPrefix}{parentId}_";
@@ -105,9 +107,11 @@ public static class MethodUtil
 
     // Based on https://github.com/dotnet/roslyn/blob/main/src/Compilers/CSharp/Portable/Symbols/Synthesized/GeneratedNameKind.cs
     // and https://github.com/dotnet/roslyn/blob/main/src/Compilers/CSharp/Portable/Symbols/Synthesized/GeneratedNames.cs
-    public static int GetMethodDebugId(MethodBase method)
+    public static bool TryGetMethodDebugId(MethodBase method, out int debugId, out string error)
     {
         string cur = null;
+        debugId = 0;
+        error = null;
 
         try
         {
@@ -120,9 +124,15 @@ public static class MethodUtil
                     && (cur = m.DeclaringType?.Name) != null)
                 {
                     if (cur.StartsWith(DisplayClassPrefix))
-                        return int.Parse(cur.Substring(DisplayClassPrefix.Length).Until('_'));
+                    {
+                        debugId = int.Parse(cur.Substring(DisplayClassPrefix.Length).Until('_'));
+                        return true;
+                    }
                     if (cur.Contains(EnumerableStateMachineInfix))
-                        return int.Parse(cur.After('>').Substring(EnumerableStateMachineInfix.Length));
+                    {
+                        debugId = int.Parse(cur.After('>').Substring(EnumerableStateMachineInfix.Length));
+                        return true;
+                    }
                 }
                 // Example method names: <FillTab>b__10_0 or <DoWindowContents>g__Start|55_1
                 else if (
@@ -134,18 +144,26 @@ public static class MethodUtil
                     && cur.After('>').CharacterCount('_') == 3)
                 {
                     if (cur.Contains(LambdaMethodInfix))
-                        return int.Parse(cur.After('>').Substring(LambdaMethodInfix.Length).Until('_'));
+                    {
+                        debugId = int.Parse(cur.After('>').Substring(LambdaMethodInfix.Length).Until('_'));
+                        return true;
+                    }
                     if (cur.Contains(LocalFunctionInfix))
-                        return int.Parse(cur.After('|').Until('_'));
+                    {
+                        debugId = int.Parse(cur.After('|').Until('_'));
+                        return true;
+                    }
                 }
             }
         }
         catch (Exception e)
         {
-            throw new Exception($"Extracting debug id for {method.DeclaringType}::{method.Name} failed at {cur} with: {e.Message}");
+            error = $"Extracting debug id for {method.DeclaringType}::{method.Name} failed at {cur} with: {e.Message}";
+            return false;
         }
 
-        throw new Exception($"Couldn't determine debug id for parent method {method.DeclaringType}::{method.Name}");
+        error = $"Couldn't determine debug id for parent method {method.DeclaringType}::{method.Name}";
+        return false;
     }
 
     // Copied from Harmony.PatchProcessor
