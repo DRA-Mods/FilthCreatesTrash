@@ -1,0 +1,2 @@
+[*]
+dotnet_naming_rule.parameters_rule.resharper_style = aaBb, __ + aaBb, ___ + aaBb
