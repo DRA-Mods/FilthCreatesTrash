@@ -10,8 +10,24 @@
         <attribute ctor="M:JetBrains.Annotations.MeansImplicitUseAttribute.#ctor"/>
     </member>
 
+    <member name="T:Verse.GameComponent">
+        <attribute ctor="M:JetBrains.Annotations.UsedImplicitlyAttribute.#ctor(JetBrains.Annotations.ImplicitUseKindFlags,JetBrains.Annotations.ImplicitUseTargetFlags)">
+            <!-- InstantiatedWithFixedConstructorSignature -->
+            <argument>4</argument>
+            <!-- WithInheritors -->
+            <!-- Won't work unless RW includes that flag in an update, or you use your own copy of those annotations. -->
+            <argument>4</argument>
+        </attribute>
+    </member>
+
     <!-- Contracts -->
     <member name="M:Verse.GenText.NullOrEmpty(System.String)">
+        <attribute ctor="M:JetBrains.Annotations.ContractAnnotationAttribute.#ctor(System.String)">
+            <argument>null => true</argument>
+        </attribute>
+    </member>
+
+    <member name="M:Verse.GenList.NullOrEmpty``1(System.Collections.Generic.IList{``0})">
         <attribute ctor="M:JetBrains.Annotations.ContractAnnotationAttribute.#ctor(System.String)">
             <argument>null => true</argument>
         </attribute>
