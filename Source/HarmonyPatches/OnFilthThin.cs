@@ -19,7 +19,6 @@ public static class OnFilthThin
 
         if (FilthCreatesTrashModCore.settings.enableTrashOnRainCleaning ||
             FilthCreatesTrashModCore.settings.enableTrashOnPawnCleaning ||
-            FilthCreatesTrashModCore.settings.enableTrashOnCarriedFilth ||
             FilthCreatesTrashModCore.settings.enableTrashOnSelfCleaning)
             return TargetMethods().Any();
 
@@ -65,15 +64,6 @@ public static class OnFilthThin
                 else
                     Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Cleaning Area Relaunched compat) trash generation won't work on any Cleaning Area Relaunched cleaning interactions. {method.error}");
             }
-        }
-
-        if (FilthCreatesTrashModCore.settings.enableTrashOnCarriedFilth)
-        {
-            var method = typeof(Pawn_FilthTracker).DeclaredMethod(nameof(Pawn_FilthTracker.ThinCarriedFilth));
-            if (method != null)
-                yield return method;
-            else
-                Log.Error($"[{FilthCreatesTrashModCore.ModName}] - trash generation on cleaning carried filth will not work, could not find {nameof(Pawn_FilthTracker)}:{nameof(Pawn_FilthTracker.ThinCarriedFilth)}");
         }
 
         if (FilthCreatesTrashModCore.settings.enableTrashOnSelfCleaning)
