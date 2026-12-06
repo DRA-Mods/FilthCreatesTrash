@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Reflection;
-using System.Reflection.Emit;
+﻿using System.Reflection;
 using FilthCreatesTrash.GameComp;
 using HarmonyLib;
 using Verse;
@@ -38,33 +36,8 @@ public static class OnBinCleaned
         return method;
     }
 
-    private static void InterceptedClearAndDestroy(ThingOwner instance, DestroyMode destroyMode)
-    {
-        GameComponent_FilthCleaningTracker.Instance.Notify_FilthCleaned(instance, destroyMode);
-        instance.ClearAndDestroyContents(destroyMode);
-    }
-
-    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instr, MethodBase baseMethod)
-    {
-        var target = AccessTools.DeclaredMethod(typeof(ThingOwner), nameof(ThingOwner.ClearAndDestroyContents));
-        var replacement = MethodUtil.MethodOf(InterceptedClearAndDestroy);
-        var patchCount = 0;
-
-        foreach (var ci in instr)
-        {
-            if (ci.Calls(target))
-            {
-                ci.opcode = OpCodes.Call;
-                ci.operand = replacement;
-
-                patchCount++;
-            }
-
-            yield return ci;
-        }
-
-        const int expectedPatches = 1;
-        if (patchCount != expectedPatches)
-            Log.Error($"[{FilthCreatesTrashModCore.ModName}] - patched incorrect number of calls to ThingOwner.ClearAndDestroyContents (expected: {expectedPatches}, patched: {patchCount}) for method {MethodUtil.GetMemberName(baseMethod)}");
-    }
+    [HarmonyPrefix]
+    [HarmonyInfix(typeof(ThingOwner), nameof(ThingOwner.ClearAndDestroyContents))]
+    private static void ClearAndDestroyContentsPrefix(ThingOwner __instance, DestroyMode mode)
+        => GameComponent_FilthCleaningTracker.Instance.Notify_FilthCleaned(__instance, mode);
 }
