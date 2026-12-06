@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using FilthCreatesTrash.GameComp;
 using HarmonyLib;
 using RimWorld;
@@ -88,33 +87,12 @@ public static class OnFilthThin
         }
     }
 
-    private static Filth ThinFilthPassthrough(Filth filth)
+    [HarmonyPrefix]
+    [HarmonyInfix(typeof(Filth), nameof(Filth.ThinFilth))]
+    private static void ThinFilthPrefix(Filth __instance)
     {
-        var map = filth.MapHeld;
+        var map = __instance.MapHeld;
         if (map != null)
-            GameComponent_FilthCleaningTracker.Instance.Notify_FilthCleaned(map, filth.PositionHeld, filth, 1);
-        return filth;
-    }
-
-    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instr, MethodBase baseMethod)
-    {
-        var target = AccessTools.DeclaredMethod(typeof(Filth), nameof(Filth.ThinFilth));
-        var passthrough = MethodUtil.MethodOf(ThinFilthPassthrough);
-        var patchCount = 0;
-
-        foreach (var ci in instr)
-        {
-            if (ci.Calls(target))
-            {
-                yield return new CodeInstruction(OpCodes.Call, passthrough);
-                patchCount++;
-            }
-
-            yield return ci;
-        }
-
-        const int expectedPatches = 1;
-        if (patchCount != expectedPatches)
-            Log.Error($"[{FilthCreatesTrashModCore.ModName}] - patched incorrect number of calls to Filth.ThinFilth (expected: {expectedPatches}, patched: {patchCount}) for method {MethodUtil.GetMemberName(baseMethod)}");
+            GameComponent_FilthCleaningTracker.Instance.Notify_FilthCleaned(map, __instance.PositionHeld, __instance, 1);
     }
 }
