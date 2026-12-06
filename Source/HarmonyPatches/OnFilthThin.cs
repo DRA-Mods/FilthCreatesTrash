@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
+﻿using System.Reflection;
 using FilthCreatesTrash.GameComp;
 using HarmonyLib;
 using RimWorld;
@@ -9,80 +7,122 @@ using Verse.AI;
 
 namespace FilthCreatesTrash.HarmonyPatches;
 
-[HarmonyPatch]
+// Each cleaning code path is a separate patch class, so each one can be in its own patch category.
 public static class OnFilthThin
 {
-    private static bool Prepare(MethodBase method)
+    public static void Notify(Filth filth)
     {
-        if (method != null)
-            return true;
-
-        if (FilthCreatesTrashModCore.settings.enableTrashOnRainCleaning ||
-            FilthCreatesTrashModCore.settings.enableTrashOnPawnCleaning ||
-            FilthCreatesTrashModCore.settings.enableTrashOnSelfCleaning)
-            return TargetMethods().Any();
-
-        return false;
+        var map = filth.MapHeld;
+        if (map != null)
+            GameComponent_FilthCleaningTracker.Instance.Notify_FilthCleaned(map, filth.PositionHeld, filth, 1);
     }
 
-    private static IEnumerable<MethodBase> TargetMethods()
+    [HarmonyPatch]
+    [HarmonyPatchCategory(PatchCategories.Vanilla)]
+    public static class Rain
     {
-        if (FilthCreatesTrashModCore.settings.enableTrashOnRainCleaning)
+        private static bool Prepare(MethodBase method)
+            => method != null || (FilthCreatesTrashModCore.settings.enableTrashOnRainCleaning && TargetMethod() != null);
+
+        private static MethodBase TargetMethod()
         {
             var method = typeof(SteadyEnvironmentEffects).DeclaredMethod(nameof(SteadyEnvironmentEffects.DoCellSteadyEffects));
-            if (method != null)
-                yield return method;
-            else
+            if (method == null)
                 Log.Error($"[{FilthCreatesTrashModCore.ModName}] - trash generation on cleaning by rain will not work, could not find {nameof(SteadyEnvironmentEffects)}:{nameof(SteadyEnvironmentEffects.DoCellSteadyEffects)}");
+            return method;
         }
 
-        if (FilthCreatesTrashModCore.settings.enableTrashOnPawnCleaning)
+        [HarmonyPrefix]
+        [HarmonyInfix(typeof(Filth), nameof(Filth.ThinFilth))]
+        private static void ThinFilthPrefix(Filth __instance) => Notify(__instance);
+    }
+
+    [HarmonyPatch]
+    [HarmonyPatchCategory(PatchCategories.VanillaLambdas)]
+    public static class PawnCleaning
+    {
+        private static bool Prepare(MethodBase method)
+            => method != null || (FilthCreatesTrashModCore.settings.enableTrashOnPawnCleaning && TargetMethod() != null);
+
+        private static MethodBase TargetMethod()
         {
             var method = MethodUtil.GetLambda(typeof(JobDriver_CleanFilth), nameof(JobDriver_CleanFilth.MakeNewToils), lambdaOrdinal: 1);
-            if (method.IsSuccess)
-                yield return method;
-            else
-                Log.Error($"[{FilthCreatesTrashModCore.ModName}] - trash generation on cleaning will not work, could not find {nameof(JobDriver_CleanFilth)}+<>c__DisplayClass7_0:<{nameof(JobDriver_CleanFilth.MakeNewToils)}>b__1");
-
-            if (ModLister.AnyModActiveNoSuffix(["avilmask.CommonSense"]))
-            {
-                var type = AccessTools.TypeByName("CommonSense.Utility");
-                method = MethodUtil.GetLambda(type, "CleanFilthToil", lambdaOrdinal: 1);
-
-                if (method.IsSuccess)
-                    yield return method;
-                else
-                    Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Common Sense compat) trash generation won't work on any Common Sense cleaning interactions. {method.error}");
-            }
-
-            if (ModLister.AnyModActiveNoSuffix(["Cerule.CleaningAreaRelaunched"]))
-            {
-                var type = AccessTools.TypeByName("CleaningAreaRelaunched.JobDriver_CleanFilth_CleaningAreaRelaunched");
-                method = MethodUtil.GetLambda(type, nameof(JobDriver.MakeNewToils), lambdaOrdinal: 1);
-                if (method.IsSuccess)
-                    yield return method;
-                else
-                    Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Cleaning Area Relaunched compat) trash generation won't work on any Cleaning Area Relaunched cleaning interactions. {method.error}");
-            }
+            if (method.IsError)
+                Log.Error($"[{FilthCreatesTrashModCore.ModName}] - trash generation on cleaning will not work. {method.error}");
+            return method;
         }
 
-        if (FilthCreatesTrashModCore.settings.enableTrashOnSelfCleaning)
+        [HarmonyPrefix]
+        [HarmonyInfix(typeof(Filth), nameof(Filth.ThinFilth))]
+        private static void ThinFilthPrefix(Filth __instance) => Notify(__instance);
+    }
+
+    [HarmonyPatch]
+    [HarmonyPatchCategory(PatchCategories.VanillaExpanded)]
+    public static class SelfCleaningFloor
+    {
+        private static bool Prepare(MethodBase method)
+            => method != null || (FilthCreatesTrashModCore.settings.enableTrashOnSelfCleaning && TargetMethod() != null);
+
+        private static MethodBase TargetMethod()
         {
             const string methodName = "VEF.Maps.TerrainComp_SelfClean:FinishClean";
             var method = AccessTools.DeclaredMethod(methodName);
-            if (method != null)
-                yield return method;
-            else
+            if (method == null)
                 Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Vanilla Expanded Framework compat) trash generation for self-cleaning floors will not work, could not find {methodName}");
+            return method;
         }
+
+        [HarmonyPrefix]
+        [HarmonyInfix(typeof(Filth), nameof(Filth.ThinFilth))]
+        private static void ThinFilthPrefix(Filth __instance) => Notify(__instance);
     }
 
-    [HarmonyPrefix]
-    [HarmonyInfix(typeof(Filth), nameof(Filth.ThinFilth))]
-    private static void ThinFilthPrefix(Filth __instance)
+    [HarmonyPatch]
+    [HarmonyPatchCategory(PatchCategories.CommonSense)]
+    public static class CommonSense
     {
-        var map = __instance.MapHeld;
-        if (map != null)
-            GameComponent_FilthCleaningTracker.Instance.Notify_FilthCleaned(map, __instance.PositionHeld, __instance, 1);
+        private static bool Prepare(MethodBase method)
+            => method != null ||
+               (FilthCreatesTrashModCore.settings.enableTrashOnPawnCleaning &&
+                ModLister.AnyModActiveNoSuffix(["avilmask.CommonSense"]) &&
+                TargetMethod() != null);
+
+        private static MethodBase TargetMethod()
+        {
+            var type = AccessTools.TypeByName("CommonSense.Utility");
+            var method = MethodUtil.GetLambda(type, "CleanFilthToil", lambdaOrdinal: 1);
+            if (method.IsError)
+                Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Common Sense compat) trash generation won't work on any Common Sense cleaning interactions. {method.error}");
+            return method;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyInfix(typeof(Filth), nameof(Filth.ThinFilth))]
+        private static void ThinFilthPrefix(Filth __instance) => Notify(__instance);
+    }
+
+    [HarmonyPatch]
+    [HarmonyPatchCategory(PatchCategories.CleaningAreaRelaunched)]
+    public static class CleaningAreaRelaunched
+    {
+        private static bool Prepare(MethodBase method)
+            => method != null ||
+               (FilthCreatesTrashModCore.settings.enableTrashOnPawnCleaning &&
+                ModLister.AnyModActiveNoSuffix(["Cerule.CleaningAreaRelaunched"]) &&
+                TargetMethod() != null);
+
+        private static MethodBase TargetMethod()
+        {
+            var type = AccessTools.TypeByName("CleaningAreaRelaunched.JobDriver_CleanFilth_CleaningAreaRelaunched");
+            var method = MethodUtil.GetLambda(type, nameof(JobDriver.MakeNewToils), lambdaOrdinal: 1);
+            if (method.IsError)
+                Log.Error($"[{FilthCreatesTrashModCore.ModName}] - (Cleaning Area Relaunched compat) trash generation won't work on any Cleaning Area Relaunched cleaning interactions. {method.error}");
+            return method;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyInfix(typeof(Filth), nameof(Filth.ThinFilth))]
+        private static void ThinFilthPrefix(Filth __instance) => Notify(__instance);
     }
 }

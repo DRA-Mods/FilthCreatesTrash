@@ -6,6 +6,7 @@ using Verse;
 namespace FilthCreatesTrash.HarmonyPatches;
 
 [HarmonyPatch("VanillaFurnitureEC.CompBinClean", nameof(ThingComp.PostDestroy))]
+[HarmonyPatchCategory(PatchCategories.VanillaExpanded)]
 public static class OnBinDestroyed
 {
     public static bool Prepare(MethodBase method)

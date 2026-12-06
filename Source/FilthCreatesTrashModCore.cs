@@ -1,5 +1,7 @@
-﻿using System.Reflection;
+﻿using System;
+using System.Reflection;
 using FilthCreatesTrash.DefExtensions;
+using FilthCreatesTrash.HarmonyPatches;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
@@ -19,7 +21,18 @@ public class FilthCreatesTrashModCore : Mod
 
         LongEventHandler.ExecuteWhenFinished(() =>
         {
-            Harmony.PatchAll(Assembly.GetExecutingAssembly());
+            // Patch each category separately, so a failure in one doesn't stop the others.
+            foreach (var category in PatchCategories.All)
+            {
+                try
+                {
+                    Harmony.PatchCategory(Assembly.GetExecutingAssembly(), category);
+                }
+                catch (Exception e)
+                {
+                    Log.Error($"[{ModName}] - failed to apply patches in category {category}:\n{e}");
+                }
+            }
 
             foreach (var def in DefDatabase<ThingDef>.AllDefs)
             {

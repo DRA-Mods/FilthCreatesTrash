@@ -7,6 +7,7 @@ using Verse;
 namespace FilthCreatesTrash.HarmonyPatches;
 
 [HarmonyPatch]
+[HarmonyPatchCategory(PatchCategories.Vanilla)]
 public class OnFilthTrackerThinCarriedFilth
 {
     public static bool IsActive { get; set; } = false;

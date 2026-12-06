@@ -8,6 +8,7 @@ using Verse;
 namespace FilthCreatesTrash.HarmonyPatches;
 
 [HarmonyPatch]
+[HarmonyPatchCategory(PatchCategories.VanillaExpanded)]
 public static class OnBinCleaned
 {
     public static bool Prepare(MethodBase method)

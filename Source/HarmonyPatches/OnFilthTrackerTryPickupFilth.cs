@@ -6,6 +6,7 @@ using Verse;
 namespace FilthCreatesTrash.HarmonyPatches;
 
 [HarmonyPatch]
+[HarmonyPatchCategory(PatchCategories.Vanilla)]
 public static class OnFilthTrackerTryPickupFilth
 {
     private static bool Prepare(MethodBase method) => method != null || (FilthCreatesTrashModCore.settings.enableTrashOnCarriedFilth && TargetMethod() != null);
